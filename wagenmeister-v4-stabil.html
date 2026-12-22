@@ -144,6 +144,7 @@ $('cameraInput').addEventListener('change',async()=>{
    const c=document.createElement('canvas');c.width=Math.round(base.width*w);c.height=Math.round(base.height*h);
    c.getContext('2d').drawImage(enhanced,Math.round(base.width*x),Math.round(base.height*y),c.width,c.height,0,0,c.width,c.height);crops.push(c);
   }
+  const validWagonUIC=n=>valid(n)&&/^(21|23|31|33|35|37|39|41|43|45|47|49|51|53|55|61|63|65|67|71|73|75|77|79|81|83|85|87|89|91|93|95|97|99)(50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89)$/.test(n);
   const candidates=new Map(),addCandidate=(n,context='')=>{
    if(!/^\\d{12}$/.test(n))return;
    if(/fax|telefon|tel\\.?|service|www\\.|https?:|e-?mail|\\+49|contact/i.test(context))return;
@@ -179,7 +180,7 @@ $('cameraInput').addEventListener('change',async()=>{
     const gy=words.reduce((sum,w)=>sum+(w.y||0),0)/Math.max(1,words.length);if(i<2&&!isContactY(gy))for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),words.map(w=>w.d).join(' '));
    }
   }
-  const ranked=[...candidates].filter(([n])=>valid(n)).sort((x,y)=>y[1]-x[1]);
+  const ranked=[...candidates].filter(([n])=>validWagonUIC(n)).sort((x,y)=>y[1]-x[1]);
   if(ranked.length===1&&ranked[0][1]>=2||ranked.length>1&&ranked[0][1]>=2&&ranked[0][1]>ranked[1][1]){
    field.value=fmt(ranked[0][0]);field.dispatchEvent(new Event('input',{bubbles:true}));
    sayCamera('Mögliche Wagennummer: '+fmt(ranked[0][0])+'. Bitte am Nummernschild vergleichen und erst danach übernehmen.',true);
