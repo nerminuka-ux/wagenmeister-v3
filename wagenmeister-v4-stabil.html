@@ -118,5 +118,52 @@ $('typeFilter').addEventListener('input',renderTypeCatalog);
 
 function render(){brakeRules(train);renderTrain();renderSheet();renderDB();renderTypeCatalog()}
 $('saveAll').addEventListener('click',()=>{persist();$('saveAll').textContent='Gespeichert ✓';setTimeout(()=>$('saveAll').textContent='Speichern',900)});['trainNo','date','from','to','time','createdBy','scheduleBrake'].forEach(i=>$(i).addEventListener('change',()=>{persist();render()}));$('cameraBtn').addEventListener('click',()=>$('cameraInput').click());
+$('cameraInput').addEventListener('change',async()=>{
+ const file=$('cameraInput').files?.[0];if(!file)return;
+ const status=$('uic'),field=$('wagonSearch');
+ const sayCamera=(msg,ok=false)=>{status.style.display='block';status.className='status '+(ok?'good':'bad');status.textContent=msg;};
+ sayCamera('Foto wird ausgewertet …');
+ try{
+  if(!window.Tesseract?.recognize){
+   await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>window.Tesseract?.recognize?resolve():reject(new Error('Texterkennung konnte nicht gestartet werden.'));sc.onerror=()=>reject(new Error('Texterkennung konnte nicht geladen werden.'));document.head.appendChild(sc);});
+  }
+  const url=URL.createObjectURL(file);
+  let canvas;
+  try{const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Foto konnte nicht geöffnet werden.'));im.src=url;});
+   const scale=Math.min(2,2400/Math.max(img.naturalWidth,img.naturalHeight));
+   canvas=document.createElement('canvas');canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+   const cx=canvas.getContext('2d');cx.drawImage(img,0,0,canvas.width,canvas.height);
+  }finally{URL.revokeObjectURL(url);}
+  const cfg={tessedit_char_whitelist:'0123456789 -',preserve_interword_spaces:'1'};
+  const a=await window.Tesseract.recognize(canvas,'eng',{...cfg,tessedit_pageseg_mode:'6'});
+  const b=await window.Tesseract.recognize(canvas,'eng',{...cfg,tessedit_pageseg_mode:'11'});
+  const candidates=new Map();
+  for(const result of [a,b]){
+   const lines=result?.data?.lines||[];
+   for(const line of lines){
+    const digits=String(line.text||'').replace(/\\D/g,'');
+    for(const m of digits.matchAll(/\\d{12}/g)){
+     const n=m[0];candidates.set(n,(candidates.get(n)||0)+1);
+    }
+   }
+   for(const word of result?.data?.words||[]){
+    const d=String(word.text||'').replace(/\\D/g,'');
+    if(/^\\d{12}$/.test(d))candidates.set(d,(candidates.get(d)||0)+1);
+   }
+  }
+  const ranked=[...candidates].sort((x,y)=>y[1]-x[1]);
+  const validCandidates=ranked.filter(([n])=>valid(n));
+  if(validCandidates.length===1){
+   field.value=fmt(validCandidates[0][0]);field.dispatchEvent(new Event('input',{bubbles:true}));
+   sayCamera('Erkannt: '+fmt(validCandidates[0][0])+'. Bitte Nummer am Wagen vergleichen und erst dann „Übernehmen“ drücken.',true);
+  }else if(validCandidates.length>1){
+   sayCamera('Mehrere gültige Nummern erkannt: '+validCandidates.slice(0,4).map(x=>fmt(x[0])).join(' / ')+'. Bitte Foto zuschneiden oder Nummer manuell eingeben.');
+  }else if(ranked.length){
+   field.value=fmt(ranked[0][0]);field.dispatchEvent(new Event('input',{bubbles:true}));
+   sayCamera('Mögliche Nummer erkannt, Prüfziffer ungültig. Bitte nicht übernehmen; Foto neu aufnehmen oder manuell korrigieren.');
+  }else sayCamera('Keine vollständige 12-stellige Wagennummer erkannt. Bitte Nummer näher, gerade und scharf fotografieren.');
+ }catch(err){console.error('Wagennummer-Foto:',err);sayCamera(err?.message||'Foto konnte nicht gelesen werden.');}
+ finally{$('cameraInput').value='';}
+});
 load();render();loadDB();loadTypeCatalog();
 </script></body></html>
