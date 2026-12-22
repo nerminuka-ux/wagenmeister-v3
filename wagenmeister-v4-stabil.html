@@ -172,11 +172,11 @@ $('cameraInput').addEventListener('change',async()=>{
     const bb=word.bbox||{},y=Math.round((((bb.y0||0)+(bb.y1||0))/2)/Math.max(10,crops[i].height*.012));
     const key=[word.block_num||0,word.par_num||0,word.line_num||y].join(':');
     if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push({x:bb.x0||0,d:String(word.text||'').replace(/\\D/g,'')});
+    groups.get(key).push({x:bb.x0||0,y:((bb.y0||0)+(bb.y1||0))/2,d:String(word.text||'').replace(/\\D/g,'')});
    }
    for(const words of groups.values()){
     words.sort((x,y)=>x.x-y.x);const d=words.map(w=>w.d).join('');
-    if(i<2)for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),words.map(w=>w.d).join(' '));
+    const gy=words.reduce((sum,w)=>sum+(w.y||0),0)/Math.max(1,words.length);if(i<2&&!isContactY(gy))for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),words.map(w=>w.d).join(' '));
    }
   }
   const ranked=[...candidates].filter(([n])=>valid(n)).sort((x,y)=>y[1]-x[1]);
