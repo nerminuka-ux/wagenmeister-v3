@@ -41,11 +41,11 @@ function rowsFrom(result,canvas){
  const unique=[],seen=new Set();
  found.sort((a,b)=>a.y-b.y).forEach(x=>{if(!seen.has(x.number)){seen.add(x.number);unique.push(x);}});
  const zones=[
-  {key:'loadKg',min:.735,max:.810},
-  {key:'tareKg',min:.810,max:.880},
-  {key:'grossKg',min:.880,max:.960}
+  {key:'loadKg',min:.680,max:.765},
+  {key:'tareKg',min:.765,max:.835},
+  {key:'grossKg',min:.835,max:.915}
  ];
- const rowTol=Math.max(7,canvas.height*.006);
+ const rowTol=Math.max(10,canvas.height*.009);
  return unique.map(row=>{
   const out={number:row.number,loadKg:0,tareKg:0,grossKg:0};
   for(const z of zones){
@@ -80,13 +80,13 @@ preview.addEventListener('change',e=>{
 
 $('manifestRead').addEventListener('click',async()=>{const file=$('manifestFile').files?.[0];if(!file){say('Bitte zuerst ein Foto oder PDF auswählen.');return;}showRows([]);say('Datei wird vorbereitet …');try{
  await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',()=>!!window.Tesseract?.recognize);
- const pages=await canvasesFrom(file);let all=[];for(let i=0;i<pages.length;i++){say('Seite '+(i+1)+' von '+pages.length+' wird gelesen …');const r=await window.Tesseract.recognize(pages[i],'eng',{tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz -',tessedit_pageseg_mode:'6'});all=all.concat(rowsFrom(r,pages[i]));}
+ const pages=await canvasesFrom(file);let all=[];for(let i=0;i<pages.length;i++){say('Seite '+(i+1)+' von '+pages.length+' wird mit Tabellenprofil gelesen …');const c=pages[i],ctx=c.getContext('2d'),src=ctx.getImageData(0,0,c.width,c.height),enh=document.createElement('canvas');enh.width=c.width;enh.height=c.height;const ex=enh.getContext('2d'),im=ex.createImageData(c.width,c.height);for(let p=0;p<src.data.length;p+=4){const gray=0.299*src.data[p]+0.587*src.data[p+1]+0.114*src.data[p+2];const v=Math.max(0,Math.min(255,(gray-118)*1.55+128));im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255;}ex.putImageData(im,0,0);const cfg={tessedit_char_whitelist:'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz -.,',preserve_interword_spaces:'1'};const r1=await window.Tesseract.recognize(c,'eng', {...cfg,tessedit_pageseg_mode:'6'});const r2=await window.Tesseract.recognize(enh,'eng',{...cfg,tessedit_pageseg_mode:'11'});const rows1=rowsFrom(r1,c),rows2=rowsFrom(r2,c);const best=new Map();for(const row of [...rows1,...rows2]){const old=best.get(row.number);const score=['loadKg','tareKg','grossKg'].filter(k=>row[k]>0).length;if(!old||score>old.score)best.set(row.number,{...row,score});}all=all.concat([...best.values()].map(({score,...row})=>row));}
  const seen=new Set();all=all.filter(w=>!seen.has(w.number)&&seen.add(w.number));showRows(all);say(all.length+' Wagen erkannt. Bitte Vorschau prüfen.',all.length>0);
  }catch(e){console.error('Teil-Wagenliste:',e);say(e?.message||'Die Wagenliste konnte nicht gelesen werden.');}});
 importBtn.addEventListener('click',()=>{if(!parsed.length){say('Keine erkannten Wagen zum Übernehmen vorhanden.');return;}try{let added=0,updated=0,skipped=0;for(const w of parsed){if(w.number.length!==12){skipped++;continue;}
  const load=w.loadKg?+(w.loadKg/1000).toFixed(3):'',tare=w.tareKg?+(w.tareKg/1000).toFixed(3):'',total=w.grossKg?+(w.grossKg/1000).toFixed(3):(load!==''&&tare!==''?+(Number(load)+Number(tare)).toFixed(3):'');
  const existing=train.find(x=>norm(x.number)===w.number);
- const fields={number:fmt(w.number),type:'Kesselwagen',state:'beladen',unNr:'1202',gefZettel:'3',remarks:'Teil-Wagenliste importiert'};
+ if(!validUIC(w.number)){skipped++;continue;}const fields={number:fmt(w.number),type:'Kesselwagen',state:'beladen',unNr:'1202',gefZettel:'3',remarks:'Teil-Wagenliste importiert – Werte aus Vorschau bestätigt'};
  if(load!==''){fields.load=load;fields.manifestLoadKg=w.loadKg;}
  if(tare!==''){fields.tare=tare;fields.manifestTareKg=w.tareKg;}
  if(total!==''){fields.total=total;fields.manifestGrossKg=w.grossKg||'';}
