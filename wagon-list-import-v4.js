@@ -22,21 +22,28 @@ async function canvasesFrom(file){
 }
 function rowsFrom(result,canvas){
  const words=result?.data?.words||[],lines=result?.data?.lines||[],found=[];
- // Wagennummern stehen links in der Wagen-Spalte. Die drei Massen werden
- // ausschließlich aus ihren festen Spalten rechts gelesen.
- for(const line of lines){
-  const t=line.text||'';
-  for(const m of t.matchAll(/(?:\d[\s-]*){12}/g)){
-   const d=norm(m[0]);
-   if(d.length===12)found.push({number:d,y:((line.bbox?.y0||0)+(line.bbox?.y1||0))/2});
-  }
+ // Wagennummern anhand der linken Tabellenzelle erfassen. Tesseract zerlegt
+ // UIC-Nummern gelegentlich in mehrere Wörter (z.B. 33 / 85 / 7837 / 142-3).
+ // Deshalb werden Wörter je OCR-Zeile innerhalb der Wagen-Spalte verbunden.
+ const groups=new Map();
+ for(const w of words){
+  const b=w.bbox||{},x=((b.x0||0)+(b.x1||0))/2,y=((b.y0||0)+(b.y1||0))/2;
+  if(x<canvas.width*.105||x>canvas.width*.315)continue;
+  const d=norm(w.text);if(!d)continue;
+  const key=[w.block_num??0,w.par_num??0,w.line_num??Math.round(y/Math.max(8,canvas.height*.008))].join(':');
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push({x,y,d});
  }
- if(!found.length){
-  for(const w of words){
-   const x=((w.bbox?.x0||0)+(w.bbox?.x1||0))/2;
-   const d=norm(w.text);
-   if(x<canvas.width*.27&&d.length===12)found.push({number:d,y:((w.bbox?.y0||0)+(w.bbox?.y1||0))/2});
-  }
+ for(const items of groups.values()){
+  items.sort((a,b)=>a.x-b.x);
+  const digits=items.map(x=>x.d).join('');
+  const m=digits.match(/\d{12}/);
+  if(m){const y=items.reduce((a,b)=>a+b.y,0)/items.length;found.push({number:m[0],y});}
+ }
+ // Fallback auf erkannte Textzeilen, falls die Wortkoordinaten fehlen.
+ if(!found.length)for(const line of lines){
+  const m=norm(line.text||'').match(/\d{12}/);
+  if(m)found.push({number:m[0],y:((line.bbox?.y0||0)+(line.bbox?.y1||0))/2});
  }
  const unique=[],seen=new Set();
  found.sort((a,b)=>a.y-b.y).forEach(x=>{if(!seen.has(x.number)){seen.add(x.number);unique.push(x);}});
