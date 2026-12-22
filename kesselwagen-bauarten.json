@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "title": "Gelsen-Log Kesselwagen-Bauartkatalog",
-  "scope": "Flüssige Ladungen; Mineralöl, Petrochemie und Chemie. Keine LPG-/Druckgaswagen.",
-  "disclaimer": "Bauart-/Herstellerdaten, keine Stammdaten eines konkreten Einzelwagens. Werte können je Ausführung abweichen. Vor betrieblicher Verwendung mit Wagenanschrift und gültigen Unterlagen abgleichen.",
+  "scope": "Europaweiter Bauartkatalog für Kesselwagen flüssiger Ladungen (Mineralöl, Chemie und sonstige Flüssigkeiten). LPG-/Druckgaswagen, Pulverwagen und sonstige nicht flüssige Güter ausgeschlossen.",
+  "disclaimer": "Hersteller-/Bauartdaten, keine Stammdaten eines konkreten Einzelwagens. Werte können je Ausführung abweichen. Vor betrieblicher Verwendung mit Wagenanschrift und gültigen Unterlagen abgleichen.",
   "wagons": [
     {
       "id": "GATX-4097",
@@ -243,6 +243,210 @@
       "tank_material": "Edelstahl 1.4307",
       "brake": "KE-GP 12 Zoll",
       "source": "https://www.vtg.com/solutions/fleet/chemie-kesselwagen-edelstahl/chemical-rail-tank-car_zacns_c60092d"
+    },
+    {
+      "id": "VTG-M16.098D",
+      "manufacturer": "VTG",
+      "bauart": "Zans",
+      "type": "M16.098D",
+      "category": "Mineralöl",
+      "loads": [
+        "Benzin",
+        "Diesel",
+        "leichte Mineralölprodukte"
+      ],
+      "axles": 4,
+      "volume_m3": 98,
+      "tare_t": 22.4,
+      "maxPayload_t": 67.6,
+      "length_mm": 16400,
+      "axle_load_t": 22.5,
+      "tank_code": "L4BH",
+      "tank_material": "P355N",
+      "heating_insulation": false,
+      "source": "https://www.vtg.de/fileadmin/VTG/Dokumente/waggon_datenblaetter/Mineraloelkesselwagen-M16.098D_Zans.pdf"
+    },
+    {
+      "id": "VTG-C78.049D",
+      "manufacturer": "VTG",
+      "bauart": "Zacs",
+      "type": "C78.049D",
+      "category": "Chemie",
+      "loads": [
+        "aggressive Chemikalien",
+        "beschichtungsgeeignete Flüssigkeiten"
+      ],
+      "axles": 4,
+      "volume_m3": 49,
+      "tare_t": 33,
+      "axle_load_t": 22.5,
+      "tank_code": "L15DH",
+      "tank_material": "P275/355",
+      "source": "https://www.vtg.com/solutions/fleet/chemie-kesselwagen-beschichtet"
+    },
+    {
+      "id": "VTG-C47.040D",
+      "manufacturer": "VTG",
+      "bauart": "Zacens",
+      "type": "C47.040D",
+      "category": "Chemie",
+      "loads": [
+        "Chemische Flüssigkeiten"
+      ],
+      "axles": 4,
+      "volume_m3": 40,
+      "tare_t": 24.1,
+      "axle_load_t": 22.5,
+      "tank_code": "L10DH",
+      "tank_material": "S355J2G3",
+      "heating_insulation": true,
+      "source": "https://www.vtg.com/solutions/fleet/chemie-kesselwagen-beschichtet"
+    },
+    {
+      "id": "GATX-1698",
+      "manufacturer": "GATX",
+      "bauart": "Zans",
+      "type": "1698",
+      "category": "Mineralöl / Petrochemie",
+      "loads": [
+        "Aceton",
+        "Biodiesel",
+        "Diesel",
+        "Ethanol",
+        "FAME",
+        "Benzin",
+        "Heizöl",
+        "Methanol",
+        "Styrol",
+        "Toluol"
+      ],
+      "axles": 4,
+      "volume_m3": 98,
+      "tare_t": 21.8,
+      "gross_t": 90,
+      "length_mm": 16400,
+      "tank_code": "L4BH",
+      "heating_insulation": false,
+      "source": "https://www.gatx.eu/railcar/zans-gatx-type-1698/"
+    },
+    {
+      "id": "GATX-5270",
+      "manufacturer": "GATX",
+      "bauart": "Zacens",
+      "type": "5270",
+      "category": "Chemie",
+      "loads": [
+        "Essigsäure",
+        "Aceton",
+        "Acrylsäure",
+        "Ammoniakwasser",
+        "Anilin",
+        "Butylacrylat",
+        "Chloroform",
+        "Epichlorhydrin",
+        "Formaldehydlösung",
+        "Natronlauge",
+        "Toluol",
+        "Vinylacetat"
+      ],
+      "axles": 4,
+      "volume_m3": 70,
+      "tare_t": 25,
+      "gross_t": 90,
+      "length_mm": 16440,
+      "tank_material": "Edelstahl 1.4571",
+      "heating_insulation": true,
+      "source": "https://www.gatx.eu/railcar/zacens-gatx-type-5270/"
+    },
+    {
+      "id": "NYMWAG-Zacns98",
+      "manufacturer": "NYMWAG",
+      "bauart": "Zacns",
+      "type": "98 m³",
+      "category": "Flüssige Gefahrgüter",
+      "loads": [
+        "Flüssige Gefahrgüter"
+      ],
+      "axles": 4,
+      "volume_m3": 98,
+      "tare_t": 21.5,
+      "maxPayload_t": 68.5,
+      "gross_t": 90,
+      "length_mm": 16400,
+      "brake": "GP",
+      "tank_code": "L4BH",
+      "source": "https://nymwag.com/products/tank-wagons/zacns-98"
+    },
+    {
+      "id": "NYMWAG-Spina40-75",
+      "manufacturer": "NYMWAG",
+      "bauart": "Zac(e)ns",
+      "type": "SPINA Edelstahl 40–75",
+      "category": "Chemie / Schweröl",
+      "loads": [
+        "Chemische Flüssigkeiten",
+        "Schwerölprodukte"
+      ],
+      "axles": 4,
+      "volume_range_m3": [
+        40,
+        75
+      ],
+      "tare_range_t": [
+        20.5,
+        26
+      ],
+      "length_range_mm": [
+        13140,
+        15840
+      ],
+      "tank_code": "L4DH oder L10BH",
+      "tank_material": "Edelstahl",
+      "heating_insulation": true,
+      "source": "https://nymwag.com/products/tank-wagons/spina-stainless-steel"
+    },
+    {
+      "id": "ERMEWA-Zacns98",
+      "manufacturer": "Ermewa",
+      "bauart": "Zacns",
+      "type": "98 m³ L4BH",
+      "category": "Weißes Mineralöl",
+      "loads": [
+        "Benzin",
+        "Petroleum",
+        "Diesel",
+        "leichtes Heizöl"
+      ],
+      "axles": 4,
+      "volume_m3": 98,
+      "tare_t": 22.8,
+      "gross_t": 90,
+      "tank_material": "Kohlenstoffstahl",
+      "tank_code": "L4BH",
+      "heating_insulation": false,
+      "source": "https://www.ermewa.com/en/wagons/zacns-98m3-2/"
+    },
+    {
+      "id": "DURO-Zacns62",
+      "manufacturer": "Đuro Đaković",
+      "bauart": "Zacns",
+      "type": "62 m³",
+      "category": "Chemie",
+      "loads": [
+        "Flüssige Chemikalien"
+      ],
+      "axles": 4,
+      "volume_m3": 62,
+      "tare_t": 21,
+      "maxPayload_t": 69,
+      "gross_t": 90,
+      "length_mm": 14400,
+      "brake": "GP / GP-A",
+      "tank_code": "L4DH / L4BH",
+      "tank_material": "P355GH oder Edelstahl 1.4571",
+      "maxSpeedLoaded_kmh": 100,
+      "maxSpeedEmpty_kmh": 120,
+      "source": "https://duro-dakovic.com/wp-content/uploads/2024/10/DD-BROSURA-VAGONI_NOVA-N_WEB.pdf"
     }
   ]
 }
