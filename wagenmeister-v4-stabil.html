@@ -144,40 +144,49 @@ $('cameraInput').addEventListener('change',async()=>{
    const c=document.createElement('canvas');c.width=Math.round(base.width*w);c.height=Math.round(base.height*h);
    c.getContext('2d').drawImage(enhanced,Math.round(base.width*x),Math.round(base.height*y),c.width,c.height,0,0,c.width,c.height);crops.push(c);
   }
-  const candidates=new Map(),addCandidate=n=>{if(/^\\d{12}$/.test(n))candidates.set(n,(candidates.get(n)||0)+1);};
+  const candidates=new Map(),addCandidate=(n,context='')=>{
+   if(!/^\\d{12}$/.test(n))return;
+   if(/fax|telefon|tel\\.?|service|www\\.|https?:|e-?mail|\\+49|contact/i.test(context))return;
+   candidates.set(n,(candidates.get(n)||0)+1);
+  };
   const cfg={tessedit_char_whitelist:'0123456789 -',preserve_interword_spaces:'1'};
+  const contextResult=await window.Tesseract.recognize(base,'eng',{preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});
+  const contactLines=(contextResult?.data?.lines||[]).filter(l=>/fax|telefon|tel\\.?|service|www\\.|https?:|e-?mail|\\+49|contact/i.test(l.text||''));
+  const bannedY=contactLines.map(l=>({y:((l.bbox?.y0||0)+(l.bbox?.y1||0))/2,h:Math.max(12,(l.bbox?.y1||0)-(l.bbox?.y0||0))}));
+  const isContactY=y=>bannedY.some(b=>Math.abs(y-b.y)<Math.max(30,b.h*2.5));
   for(let i=0;i<crops.length;i++){
    sayCamera('Wagennummer wird gesucht ('+(i+1)+'/'+crops.length+') …');
    const result=await window.Tesseract.recognize(crops[i],'eng',{...cfg,tessedit_pageseg_mode:i<2?'11':'6'});
    for(const line of result?.data?.lines||[]){
     const d=String(line.text||'').replace(/\\D/g,'');
-    for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12));
+    const y=((line.bbox?.y0||0)+(line.bbox?.y1||0))/2;
+    if(i<2&&!isContactY(y))for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),line.text||'');
    }
    for(const word of result?.data?.words||[]){
     const d=String(word.text||'').replace(/\\D/g,'');
-    if(d.length>=12)for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12));
+    const y=((word.bbox?.y0||0)+(word.bbox?.y1||0))/2;
+    if(i<2&&!isContactY(y)&&d.length>=12)for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),word.text||'');
    }
-   // Join adjacent OCR word fragments on the same visual line.
    const groups=new Map();
    for(const word of result?.data?.words||[]){
-    const b=word.bbox||{},y=Math.round((((b.y0||0)+(b.y1||0))/2)/Math.max(10,crops[i].height*.012));
+    const bb=word.bbox||{},y=Math.round((((bb.y0||0)+(bb.y1||0))/2)/Math.max(10,crops[i].height*.012));
     const key=[word.block_num||0,word.par_num||0,word.line_num||y].join(':');
     if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push({x:b.x0||0,d:String(word.text||'').replace(/\\D/g,'')});
+    groups.get(key).push({x:bb.x0||0,d:String(word.text||'').replace(/\\D/g,'')});
    }
    for(const words of groups.values()){
-    words.sort((a,b)=>a.x-b.x);const d=words.map(w=>w.d).join('');
-    for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12));
+    words.sort((x,y)=>x.x-y.x);const d=words.map(w=>w.d).join('');
+    if(i<2)for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),words.map(w=>w.d).join(' '));
    }
   }
-  const ranked=[...candidates].filter(([n])=>valid(n)).sort((a,b)=>b[1]-a[1]);
-  if(ranked.length===1||ranked.length>1&&ranked[0][1]>ranked[1][1]){
+  const ranked=[...candidates].filter(([n])=>valid(n)).sort((x,y)=>y[1]-x[1]);
+  if(ranked.length===1&&ranked[0][1]>=2||ranked.length>1&&ranked[0][1]>=2&&ranked[0][1]>ranked[1][1]){
    field.value=fmt(ranked[0][0]);field.dispatchEvent(new Event('input',{bubbles:true}));
    sayCamera('Mögliche Wagennummer: '+fmt(ranked[0][0])+'. Bitte am Nummernschild vergleichen und erst danach übernehmen.',true);
-  }else if(ranked.length>1){
-   sayCamera('Mehrere gültige Nummern gefunden: '+ranked.slice(0,5).map(x=>fmt(x[0])).join(' / ')+'. Bitte Nummernschild enger fotografieren.');
+  }else if(ranked.length){
+   sayCamera('Keine eindeutig bestätigte Wagennummer. Bitte Nummernschild enger fotografieren oder Wagennummer manuell eingeben.');
   }else sayCamera('Keine eindeutig gültige Wagennummer erkannt. Bitte Nummernschild näher und möglichst gerade fotografieren oder manuell eingeben.');
- }catch(err){console.error('Wagennummer-Foto:',err);sayCamera(err?.message||'Foto konnte nicht gelesen werden.');}
+ catch(err){console.error('Wagennummer-Foto:',err);sayCamera(err?.message||'Foto konnte nicht gelesen werden.');}
  finally{$('cameraInput').value='';}
 });
 load();render();loadDB();loadTypeCatalog();
