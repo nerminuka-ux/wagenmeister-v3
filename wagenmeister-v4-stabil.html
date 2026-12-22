@@ -118,6 +118,7 @@ $('typeFilter').addEventListener('input',renderTypeCatalog);
 
 function render(){brakeRules(train);renderTrain();renderSheet();renderDB();renderTypeCatalog()}
 $('saveAll').addEventListener('click',()=>{persist();$('saveAll').textContent='Gespeichert ✓';setTimeout(()=>$('saveAll').textContent='Speichern',900)});['trainNo','date','from','to','time','createdBy','scheduleBrake'].forEach(i=>$(i).addEventListener('change',()=>{persist();render()}));
+$('cameraBtn').addEventListener('click',()=>{const st=$('uic'),f=$('wagonSearch');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));st.style.display='none';st.textContent='';});
 $('cameraInput').addEventListener('change',async()=>{
  const file=$('cameraInput').files?.[0];if(!file)return;
  const status=$('uic'),field=$('wagonSearch');
@@ -145,27 +146,27 @@ $('cameraInput').addEventListener('change',async()=>{
    const c=document.createElement('canvas');c.width=Math.round(base.width*w);c.height=Math.round(base.height*h);
    c.getContext('2d').drawImage(enhanced,Math.round(base.width*x),Math.round(base.height*y),c.width,c.height,0,0,c.width,c.height);crops.push(c);
   }
-  const validWagonUIC=n=>valid(n)&&/^(21|23|31|33|35|37|39|41|43|45|47|49|51|53|55|61|63|65|67|71|73|75|77|79|81|83|85|87|89|91|93|95|97|99)(50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89)\\d{8}$/.test(n);
+  const validWagonUIC=n=>valid(n)&&/^(21|23|31|33|35|37|39|41|43|45|47|49|51|53|55|61|63|65|67|71|73|75|77|79|81|83|85|87|89|91|93|95|97|99)(50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|69|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|88|89)\d{8}$/.test(n);
   const candidates=new Map(),addCandidate=(n,context='')=>{
-   if(!/^\\d{12}$/.test(n))return;
-   if(/fax|telefon|tel\\.?|service|www\\.|https?:|e-?mail|\\+49|contact/i.test(context))return;
+   if(!/^\d{12}$/.test(n))return;
+   if(/fax|telefon|tel\.?|service|www\.|https?:|e-?mail|\+49|contact/i.test(context))return;
    candidates.set(n,(candidates.get(n)||0)+1);
   };
   const cfg={tessedit_char_whitelist:'0123456789 -',preserve_interword_spaces:'1'};
   const contextResult=await window.Tesseract.recognize(base,'eng',{preserve_interword_spaces:'1',tessedit_pageseg_mode:'6'});
-  const contactLines=(contextResult?.data?.lines||[]).filter(l=>/fax|telefon|tel\\.?|service|www\\.|https?:|e-?mail|\\+49|contact/i.test(l.text||''));
+  const contactLines=(contextResult?.data?.lines||[]).filter(l=>/fax|telefon|tel\.?|service|www\.|https?:|e-?mail|\+49|contact/i.test(l.text||''));
   const bannedY=contactLines.map(l=>({y:((l.bbox?.y0||0)+(l.bbox?.y1||0))/2,h:Math.max(12,(l.bbox?.y1||0)-(l.bbox?.y0||0))}));
   const isContactY=y=>bannedY.some(b=>Math.abs(y-b.y)<Math.max(30,b.h*2.5));
   for(let i=0;i<crops.length;i++){
    sayCamera('Wagennummer wird gesucht ('+(i+1)+'/'+crops.length+') …');
    const result=await window.Tesseract.recognize(crops[i],'eng',{...cfg,tessedit_pageseg_mode:i<2?'11':'6'});
    for(const line of result?.data?.lines||[]){
-    const d=String(line.text||'').replace(/\\D/g,'');
+    const d=String(line.text||'').replace(/\D/g,'');
     const y=((line.bbox?.y0||0)+(line.bbox?.y1||0))/2;
     if(i<2&&!isContactY(y))for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),line.text||'');
    }
    for(const word of result?.data?.words||[]){
-    const d=String(word.text||'').replace(/\\D/g,'');
+    const d=String(word.text||'').replace(/\D/g,'');
     const y=((word.bbox?.y0||0)+(word.bbox?.y1||0))/2;
     if(i<2&&!isContactY(y)&&d.length>=12)for(let j=0;j<=d.length-12;j++)addCandidate(d.slice(j,j+12),word.text||'');
    }
@@ -174,7 +175,7 @@ $('cameraInput').addEventListener('change',async()=>{
     const bb=word.bbox||{},y=Math.round((((bb.y0||0)+(bb.y1||0))/2)/Math.max(10,crops[i].height*.012));
     const key=[word.block_num||0,word.par_num||0,word.line_num||y].join(':');
     if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push({x:bb.x0||0,y:((bb.y0||0)+(bb.y1||0))/2,d:String(word.text||'').replace(/\\D/g,'')});
+    groups.get(key).push({x:bb.x0||0,y:((bb.y0||0)+(bb.y1||0))/2,d:String(word.text||'').replace(/\D/g,'')});
    }
    for(const words of groups.values()){
     words.sort((x,y)=>x.x-y.x);const d=words.map(w=>w.d).join('');
